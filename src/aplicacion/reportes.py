@@ -33,6 +33,13 @@ class FiltrosReporte:
         return qs.filter(**datos)
 
 
+def barras(titulo, items, formato=str):
+    """Prepara un gráfico de barras horizontal: cada barra es proporcional al mayor valor absoluto."""
+    maximo = max((abs(v) for _, v in items), default=0)
+    return {"titulo": titulo, "barras": [{"etiqueta": e, "valor": formato(v), "negativo": v < 0,
+        "porcentaje": round(abs(v) * 100 / maximo) if maximo else 0} for e, v in items]}
+
+
 class EstrategiaReporte(Protocol):
     def generar(self, datos, filtros: FiltrosReporte) -> dict: ...
 
@@ -51,8 +58,16 @@ class ReporteIngresos:
         return {"titulo": "Ventas e ingresos", "columnas": ["Local", "Medio", "Ventas brutas", "Reintegros", "Neto"],
             "filas": [[*k, dinero(v[0]), dinero(v[1]), dinero(v[0]-v[1])] for k,v in sorted(grupos.items())],
             "nota": "Cada operación se imputa a su fecha. Los ingresos y retiros manuales de caja no son ventas.",
+            "grafico": barras("Ingreso neto por local", self.neto_por_local(grupos), dinero),
             "totales": {"bruto": sum(v[0] for v in grupos.values()), "reintegros": sum(v[1] for v in grupos.values()),
                 "neto": sum(v[0]-v[1] for v in grupos.values())}}
+
+    @staticmethod
+    def neto_por_local(grupos):
+        locales = defaultdict(int)
+        for (local, _), (bruto, reintegros) in grupos.items():
+            locales[local] += bruto - reintegros
+        return sorted(locales.items(), key=lambda par: -par[1])
 
 
 class ReporteMargen:
@@ -85,6 +100,8 @@ class ReporteMargen:
         return {"titulo": "Productos y margen estimado", "columnas": ["Producto", "Vendidas", "Devueltas", "Unidades netas", "Ingreso neto", "Costo consumido", "Margen", "Merma devolución"],
             "filas": [[g["producto"], g["vendidas"], g["devueltas"], g["vendidas"]-g["devueltas"],
                 dinero(g["ingreso"]), dinero(g["costo"]), dinero(g["ingreso"]-g["costo"]), dinero(g["merma"])] for g in ordenados],
+            "grafico": barras("Productos más vendidos (unidades netas)",
+                [(g["producto"], g["vendidas"]-g["devueltas"]) for g in ordenados[:8]]),
             "nota": "Costo histórico congelado al vender. Las devoluciones no aptas no recuperan costo. No incluye gastos operativos ni mermas logísticas.",
             "totales": {"margen": sum(g["ingreso"]-g["costo"] for g in ordenados)}}
 

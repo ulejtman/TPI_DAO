@@ -64,7 +64,7 @@ Los cobros y reintegros electrónicos aparecen como movimientos, pero no afectan
 
 ## Reportes y filtros
 
-Los administradores acceden a Ventas e ingresos, Productos y margen, Existencias, Rechazos y mermas. ADMIN_CD tiene alcance global y ADMIN_MINORISTA solo su local. Se muestran únicamente filtros aplicables a cada reporte. Los reportes se pueden imprimir desde el navegador.
+Los administradores acceden a Ventas e ingresos, Productos y margen, Existencias, Rechazos y mermas. ADMIN_CD tiene alcance global y ADMIN_MINORISTA solo su local. Se muestran únicamente filtros aplicables a cada reporte. Los reportes se pueden imprimir desde el navegador. Ventas e ingresos incluye un gráfico de barras con el ingreso neto por local, y Productos y margen otro con los productos más vendidos por unidades netas; la tabla conserva el detalle exacto.
 
 Una consulta sin resultados muestra un estado vacío, sin valores inventados. En Existencias no se elige período, porque representa el estado actual. En Rechazos no se suman rechazo y merma como si fueran dos pérdidas.
 

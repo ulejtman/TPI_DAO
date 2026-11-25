@@ -5,7 +5,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 from config.composicion import operaciones
-from src.aplicacion.reportes import Reportes
+from src.aplicacion.reportes import Reportes, dinero
 from src.dominio.reglas import ErrorNegocio
 from src.infraestructura.repositorios import DatosORM
 from src.infraestructura.persistencia import models as m
@@ -180,7 +180,11 @@ class ProcesosTest(escenario.Escenario):
         r = Reportes(DatosORM(), self.s)
         ingreso = r.generar(self.admin, "ingresos")
         self.assertEqual(ingreso["totales"], {"bruto": 30000, "reintegros": 10000, "neto": 20000})
-        self.assertEqual(r.generar(self.admin, "margen")["totales"]["margen"], 10000)
+        margen = r.generar(self.admin, "margen")
+        self.assertEqual(margen["totales"]["margen"], 10000)
+        barra = ingreso["grafico"]["barras"][0]
+        self.assertEqual((barra["valor"], barra["porcentaje"]), (dinero(20000), 100))
+        self.assertEqual([(b["valor"], b["porcentaje"]) for b in margen["grafico"]["barras"]], [("2", 100)])
         with self.assertRaises(ErrorNegocio): r.generar(self.encargado, "ingresos", local_id=self.otro.pk)
         with self.assertRaises(ErrorNegocio): r.generar(self.vendedor, "ingresos")
 

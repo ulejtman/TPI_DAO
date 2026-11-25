@@ -246,7 +246,11 @@ class IntegracionPatronesTest(Escenario):
         for tipo, esperado in totales.items():
             with self.subTest(tipo=tipo):
                 r = self.reportar(tipo)
-                self.assertEqual(set(r), {"titulo", "columnas", "filas", "nota", "totales"})
+                claves = {"titulo", "columnas", "filas", "nota", "totales"}
+                if tipo in {"ingresos", "margen"}:
+                    claves.add("grafico")
+                    self.assertEqual(r["grafico"]["barras"], [])
+                self.assertEqual(set(r), claves)
                 self.assertEqual(r["totales"], esperado)
                 if tipo != "existencias":
                     self.assertEqual(r["filas"], [])
@@ -265,6 +269,8 @@ class IntegracionPatronesTest(Escenario):
             "columnas": ["Local", "Medio", "Ventas brutas", "Reintegros", "Neto"],
             "filas": [[str(self.local), "Efectivo", "$ 300,00", "$ 100,00", "$ 200,00"]],
             "nota": "Cada operación se imputa a su fecha. Los ingresos y retiros manuales de caja no son ventas.",
+            "grafico": {"titulo": "Ingreso neto por local", "barras": [
+                {"etiqueta": str(self.local), "valor": "$ 200,00", "negativo": False, "porcentaje": 100}]},
             "totales": {"bruto": 30000, "reintegros": 10000, "neto": 20000},
         }
         dia = timezone.localtime(venta.fecha).date()
@@ -285,6 +291,8 @@ class IntegracionPatronesTest(Escenario):
             "titulo": "Productos y margen estimado",
             "columnas": ["Producto", "Vendidas", "Devueltas", "Unidades netas", "Ingreso neto", "Costo consumido", "Margen", "Merma devolución"],
             "filas": [[str(self.p), 3, 2, 1, "$ 100,00", "$ 100,00", "$ 0,00", "$ 50,00"]],
+            "grafico": {"titulo": "Productos más vendidos (unidades netas)", "barras": [
+                {"etiqueta": str(self.p), "valor": "1", "negativo": False, "porcentaje": 100}]},
             "nota": "Costo histórico congelado al vender. Las devoluciones no aptas no recuperan costo. No incluye gastos operativos ni mermas logísticas.",
             "totales": {"margen": 0},
         }
