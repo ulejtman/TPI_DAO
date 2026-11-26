@@ -127,8 +127,11 @@ class Operaciones:
         orden = detalle.orden
         exigir(orden.estado in {"PENDIENTE", "EN_PREPARACION"}, "La orden ya no admite preparación.")
         consolidar([(detalle.producto_id, cantidad)])
-        armado = sum(b.cantidad for b in detalle.bultos.all() if b.estado != "CANCELADO")
-        exigir(armado + cantidad <= detalle.cantidad, "La cantidad supera lo solicitado en la orden.")
+        armado = detalle.armado
+        pendiente = detalle.cantidad - armado
+        exigir(pendiente > 0, f"Este producto ya está completo: {armado} de {detalle.cantidad} unidades preparadas.")
+        exigir(cantidad <= pendiente, f"La cantidad supera lo solicitado en la orden: ya hay {armado} de "
+            f"{detalle.cantidad} preparadas y quedan {pendiente} pendientes.")
         item = self.inv.obtener(detalle.producto_id, orden.origen_id)
         item.reservar(cantidad)
         self.inv.guardar(detalle.producto_id, orden.origen_id, item)

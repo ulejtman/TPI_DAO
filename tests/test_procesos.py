@@ -98,6 +98,19 @@ class ProcesosTest(escenario.Escenario):
         with self.assertRaises(ErrorNegocio): self.s.preparar(self.admin, o.detalles.first().pk, 1)
         self.assertEqual(self.stock(self.cd).reservado, 3)
 
+    def test_preparacion_informa_preparado_y_pendiente(self):
+        self.comprar()
+        o = self.s.solicitar(self.encargado, self.local.pk, [(self.p.pk, 10)])
+        detalle = o.detalles.get()
+        self.s.preparar(self.admin, detalle.pk, 4)
+        self.assertEqual((detalle.armado, detalle.pendiente), (4, 6))
+        with self.assertRaisesMessage(ErrorNegocio, "ya hay 4 de 10 preparadas y quedan 6 pendientes"):
+            self.s.preparar(self.admin, detalle.pk, 7)
+        self.s.preparar(self.admin, detalle.pk, 6)
+        with self.assertRaisesMessage(ErrorNegocio, "ya está completo: 10 de 10"):
+            self.s.preparar(self.admin, detalle.pk, 1)
+        self.assertEqual(self.stock(self.cd).reservado, 10)
+
     def test_venta_idempotente_y_precios_historicos(self):
         self.habilitar()
         id = uuid4()

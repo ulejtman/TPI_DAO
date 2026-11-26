@@ -114,6 +114,21 @@ class PantallasTest(escenario.Escenario):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.stock(self.local).existencia, 5)
 
+    def test_preparar_muestra_pendientes_y_oculta_orden_completa(self):
+        self.comprar()
+        o = self.s.solicitar(self.encargado, self.local.pk, [(self.p.pk, 10)])
+        detalle = o.detalles.get()
+        self.s.preparar(self.admin, detalle.pk, 4)
+        self.login()
+        url = reverse('accion_objeto', args=['preparar', o.pk])
+        self.assertContains(self.client.get(url), 'preparado 4 · pendiente 6')
+        self.assertContains(self.client.get(reverse('detalle', args=['ordenes', o.pk])), url)
+        self.s.preparar(self.admin, detalle.pk, 6)
+        pagina = self.client.get(reverse('detalle', args=['ordenes', o.pk]))
+        self.assertNotContains(pagina, url)
+        self.assertContains(pagina, 'Pendiente')
+        self.assertNotContains(self.client.get(url), f'value="{detalle.pk}"')
+
     def test_inmutabilidad_financiera(self):
         self.habilitar()
         v = self.vender()

@@ -187,7 +187,9 @@ def acciones_objeto(tipo, objeto, rol):
     if tipo == "compras":
         claves = {"EMITIDA": ["recibir_compra", "cancelar_compra"], "RECIBIDA": ["verificar_compra"]}.get(estado, [])
     elif tipo == "ordenes" and estado in {"PENDIENTE", "EN_PREPARACION"}:
-        claves = ["preparar", "cancelar_orden"]
+        claves = ["cancelar_orden"]
+        if any(d.pendiente > 0 for d in objeto.detalles.all()):
+            claves.insert(0, "preparar")
     elif tipo == "remitos":
         claves = {"EMITIDO": ["despachar"], "EN_TRANSITO": ["recibir"], "RECIBIDO": ["cerrar"]}.get(estado, [])
     elif tipo == "bultos":
@@ -204,8 +206,10 @@ def detalle(request, tipo, id):
         columnas = ["Producto", "Cantidad"]
         if tipo == "compras": columnas += ["Costo unitario"]
         if tipo == "ventas": columnas += ["Precio unitario", "Subtotal"]
+        if tipo == "ordenes": columnas += ["Preparado", "Pendiente"]
         for d in o.detalles.select_related("producto"):
             valores = [d.producto, d.cantidad]
+            if tipo == "ordenes": valores += [d.armado, d.pendiente]
             if tipo == "compras": valores += [dinero(d.costo_centavos)]
             if tipo == "ventas": valores += [dinero(d.precio_centavos), dinero(d.precio_centavos*d.cantidad)]
             filas.append({"celdas": valores})
@@ -313,6 +317,7 @@ AYUDAS = {
     "venta": "El precio se toma del catálogo. Solo se puede vender stock verificado y disponible de su local.",
     "compra": "Seleccione productos del mismo proveedor. La llegada no incorpora stock: debe verificar la compra después.",
     "orden": "Agrupe las necesidades del local. Si repite un producto, sus cantidades se sumarán.",
+    "preparar": "Solo se listan los productos con unidades pendientes. Un producto puede repartirse en varios bultos hasta completar lo pedido.",
     "cerrar": "Todos los bultos deben estar controlados. Este cierre incorpora juntos los aceptados al stock vendible.",
     "controlar": "Controlar este bulto no habilita stock. Si el precinto está violado, el rechazo es obligatorio.",
     "devolucion": "Se reintegra por el medio original. El plazo máximo es configurable (30 días inicialmente).",

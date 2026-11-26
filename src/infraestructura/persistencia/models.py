@@ -142,6 +142,15 @@ class DetalleOrden(models.Model):
         constraints = [models.UniqueConstraint(fields=["orden", "producto"], name="producto_unico_orden"),
             models.CheckConstraint(condition=Q(cantidad__gt=0), name="orden_cantidad_positiva")]
 
+    @property
+    def armado(self):
+        """Unidades ya asignadas a bultos vigentes; los cancelados liberan su cantidad."""
+        return sum(b.cantidad for b in self.bultos.all() if b.estado != "CANCELADO")
+
+    @property
+    def pendiente(self):
+        return max(self.cantidad - self.armado, 0)
+
     def __str__(self):
         return f"{self.producto} · pedido {self.cantidad}"
 

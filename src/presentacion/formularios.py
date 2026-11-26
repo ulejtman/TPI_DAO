@@ -20,7 +20,12 @@ def campos_accion(accion, usuario, objeto=None):
             qs = qs.filter(pk=usuario.ubicacion_id)
         campos["local"] = forms.ModelChoiceField(queryset=qs, label="Local")
     if accion == "preparar":
-        campos["detalle"] = forms.ModelChoiceField(queryset=objeto.detalles.all(), label="Producto solicitado")
+        pendientes = [d.pk for d in objeto.detalles.all() if d.pendiente > 0]
+        campo = forms.ModelChoiceField(queryset=objeto.detalles.filter(pk__in=pendientes).select_related("producto"),
+            label="Producto solicitado")
+        campo.label_from_instance = lambda d: (f"{d.producto} · pedido {d.cantidad} · preparado {d.armado} "
+            f"· pendiente {d.pendiente}")
+        campos["detalle"] = campo
         campos["cantidad"] = forms.IntegerField(min_value=1, label="Cantidad del bulto")
     if accion == "precintar":
         campos["precinto"] = forms.CharField(max_length=80, label="Número de precinto")
